@@ -441,10 +441,10 @@ tree(fx(135),fz(150),.8);tree(fx(178),fz(150),.8);tree(fx(222),fz(150),.8);tree(
  // ===== PLAN 1 (original): pooja east-centre, doors on north + east in the NE corner
  VAR='p1';
  for(let i=0;i<2;i++){box(g,fx(361)-(2-i)*.9,fx(361)-(1-i)*.9,0,.5*(i+1),fz(290),fz(352),M.plinth);}
- for(let i=0;i<2;i++){box(g,fx(390),fx(452),0,.5*(i+1),fz(229)-(2-i)*.9,fz(229)-(1-i)*.9,M.plinth);}
- wall(g,361,229,778,242,[{a:398,b:445,t:'d'},{a:510,b:545,t:'v'},{a:588,b:640,t:'w'}],{out:-1});
+ wall(g,361,229,778,242,[{a:510,b:545,t:'v'},{a:588,b:640,t:'w'}],{out:-1});
  wall(g,361,242,374,812,[{a:297,b:345,t:'d'},{a:690,b:770,t:'w'}],{out:-1});
  wall(g,470,340,560,347,[{a:495,b:548,t:'d',double:true,side:-1}]);
+ wall(g,560,242,573,390,[]);
  boxP(g,482,242,556,256,b,b+3,M.wood);boxP(g,500,242,540,250,b+3,b+5.5,M.gold);cyl(g,fx(520),fz(262),.15,b+3,b+3.4,M.gold,10);
  // ===== PLAN 2: pooja in the NE corner, NE doors removed, back door on east wall between pooja and kitchen
  VAR='p2';
@@ -454,6 +454,7 @@ tree(fx(135),fz(150),.8);tree(fx(178),fz(150),.8);tree(fx(222),fz(150),.8);tree(
  wall(g,374,340,470,347,[{a:395,b:450,t:'d',double:true,side:-1}]);
  boxP(g,386,242,458,256,b,b+3,M.wood);boxP(g,402,242,442,250,b+3,b+5.5,M.gold);cyl(g,fx(422),fz(262),.15,b+3,b+3.4,M.gold,10);
  boxP(g,480,250,494,330,b,b+3.2,M.lwood); // shoe / utility shelf in the back-door lobby
+ boxP(g,560,375,573,390,b,11,M.wall);      // RCC column stays; lobby opens into kitchen
  VAR=null;
  // exterior walls
  wall(g,765,242,778,928,[{a:295,b:340,t:'w'},{a:535,b:585,t:'w'},{a:610,b:645,t:'v'},{a:725,b:795,t:'w'}],{out:1});
@@ -463,7 +464,6 @@ tree(fx(135),fz(150),.8);tree(fx(178),fz(150),.8);tree(fx(222),fz(150),.8);tree(
  boxP(g,361,908,374,928,b,11,M.wall); // varandah column
  // interior
  wall(g,470,242,478,340,[]);
- wall(g,560,242,573,390,[]);
  wall(g,642,595,765,602,[]);
  wall(g,642,602,650,675,[]);
  wall(g,573,675,765,683,[{a:578,b:630,t:'d',side:1},{a:652,b:690,t:'d',side:-1}]);
@@ -569,7 +569,7 @@ tree(fx(135),fz(150),.8);tree(fx(178),fz(150),.8);tree(fx(222),fz(150),.8);tree(
 // ---------- labels ----------
 const labelsEl=document.getElementById('labels');const labels=[];
 const L=(lvl,px,py,t,s,pl)=>{const e=document.createElement('div');e.className='lab';e.textContent=t;if(s){const m=document.createElement('small');m.textContent=s;e.append(m);}labelsEl.append(e);labels.push({e,lvl,pl,p:new THREE.Vector3(fx(px),LV[lvl]+(lvl==='site'?0:4),fz(py))});};
-[['g',470,520,'Hall','16′1″ × 21′10″'],['g',455,745,'Sitout','11′8″ × 8′0″'],['g',450,875,'Varandah','12′0″ × 9′9″'],['g',515,300,'Pooja','5′ × 6′','p1'],['g',418,290,'Pooja · NE','5′9″ × 5′9″','p2'],['g',527,318,'Lobby','','p2'],['g',670,320,'Kitchen','11′6″ × 9′1″'],['g',600,540,'Dining','11′6″ × 11′8″'],['g',710,640,'Toilet','7′0″ × 4′6″'],['g',660,780,'Master bed','11′6″ × 14′0″'],['g',235,520,'Car parking',''],
+[['g',470,520,'Hall','16′1″ × 21′10″'],['g',455,745,'Sitout','11′8″ × 8′0″'],['g',450,875,'Varandah','12′0″ × 9′9″'],['g',515,300,'Pooja','5′ × 6′','p1'],['g',418,290,'Pooja · NE','5′9″ × 5′9″','p2'],['g',527,318,'Lobby + kitchen','open plan','p2'],['g',670,320,'Kitchen','11′6″ × 9′1″'],['g',600,540,'Dining','11′6″ × 11′8″'],['g',710,640,'Toilet','7′0″ × 4′6″'],['g',660,780,'Master bed','11′6″ × 14′0″'],['g',235,520,'Car parking',''],
  ['f',500,530,'Living area','16′1″ × 16′8″'],['f',560,320,'Kids bed','13′7″ × 9′1″'],['f',728,268,'Dressing',''],['f',728,350,'Toilet','4′6″ × 5′0″'],['f',710,640,'Toilet','7′0″ × 4′6″'],['f',655,790,'Master bed','13′6″ × 14′0″'],['f',335,300,'Balcony','5′4″ × 9′3″'],['f',420,880,'Balcony','14′0″ × 16′9″'],
  ['t',430,560,'Terrace','29′ × 48′'],['t',705,610,'Store','7′0″ × 7′9″'],['t',605,470,'Stair room','']].forEach(a=>L(...a));
 
