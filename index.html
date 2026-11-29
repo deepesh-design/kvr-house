@@ -33,10 +33,16 @@ button:focus-visible{outline:3px solid #0a5cff;outline-offset:2px}
 #labels{position:fixed;inset:0;pointer-events:none;z-index:3}
 .lab{position:absolute;transform:translate(-50%,-50%);background:rgba(255,255,255,.9);padding:3px 8px;border-radius:8px;font-size:12px;font-weight:700;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.15)}
 .lab small{display:block;font-weight:500;color:#59616b;font-size:11px;text-align:center}
-#joy{left:22px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 70px);width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.28);border:2px solid rgba(255,255,255,.7);display:none;touch-action:none}
-#knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 2px 10px rgba(0,0,0,.25)}
+#pad,#turn{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 66px);display:none;gap:8px;touch-action:none}
+#pad{left:14px;grid-template-columns:repeat(3,56px);grid-template-areas:'. u .' 'l d r'}
+#turn{right:14px;grid-template-columns:repeat(2,56px)}
+.k{width:56px;height:56px;border-radius:16px;background:rgba(255,255,255,.88);box-shadow:0 3px 12px rgba(0,0,0,.2);font:800 22px Figtree,system-ui,sans-serif;padding:0;touch-action:none;-webkit-touch-callout:none;display:grid;place-items:center}
+.k small{font-size:12px}
+.k.on{background:#14181d;color:#fff}
+#turn .wide{grid-column:span 2;width:auto;height:44px;font-size:14px}
+#labBtn.on{background:#14181d;color:#fff}
 #cross{left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.5);display:none;pointer-events:none}
-#where{top:calc(max(12px,env(safe-area-inset-top)) + 70px);left:14px;background:rgba(20,24,29,.78);color:#fff;font-weight:700;padding:6px 12px;border-radius:999px;display:none}
+#where{top:calc(max(12px,env(safe-area-inset-top)) + 10px);left:14px;background:rgba(20,24,29,.78);color:#fff;font-weight:700;padding:6px 12px;border-radius:999px;display:none}
 @media(max-width:600px){button{padding:0 11px;font-size:13px}#title b{font-size:15px}}
 </style>
 </head>
@@ -46,12 +52,23 @@ button:focus-visible{outline:3px solid #0a5cff;outline-offset:2px}
 <div id="where" class="ui"></div>
 <div id="labels"></div>
 <div id="cross" class="ui"></div>
-<div id="joy" class="ui"><div id="knob"></div></div>
+<div id="pad" class="ui" aria-label="Move">
+  <button class="k" data-k="KeyW" style="grid-area:u" aria-label="Forward">▲</button>
+  <button class="k" data-k="KeyA" style="grid-area:l" aria-label="Step left">◀</button>
+  <button class="k" data-k="KeyS" style="grid-area:d" aria-label="Back">▼</button>
+  <button class="k" data-k="KeyD" style="grid-area:r" aria-label="Step right">▶</button>
+</div>
+<div id="turn" class="ui" aria-label="Turn">
+  <button class="k" data-k="ArrowLeft" aria-label="Turn left">↺</button>
+  <button class="k" data-k="ArrowRight" aria-label="Turn right">↻</button>
+  <button class="k wide" id="runBtn">Run</button>
+</div>
 <div id="hint" class="ui">Drag to rotate · pinch or scroll to zoom · two-finger / right-drag to pan</div>
 <div id="bar" class="ui">
   <div class="seg" id="views">
     <button data-v="all" class="on">House</button><button data-v="g">Ground</button><button data-v="f">First</button><button data-v="t">Terrace</button>
   </div>
+  <div class="seg"><button id="labBtn" class="on" aria-pressed="true">Labels</button></div>
   <button class="go" id="walkBtn">Walk in</button>
 </div>
 <div id="wbar" class="ui" style="display:none;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom))">
@@ -467,16 +484,16 @@ views.addEventListener('click',e=>{const v=e.target.dataset?.v;if(v){setView(v);
 // ---------- walk mode ----------
 const P={x:0,z:0,feet:0,vy:0,yaw:0,pitch:0,eye:0},R=.6,EYE=5.3,STEP=.95;
 const spawns={g:[412,948,0,0],f:[505,540,Math.PI,LV.f],t:[430,700,0,LV.t]};
-const hint=document.getElementById('hint'),joy=document.getElementById('joy'),knob=document.getElementById('knob'),cross=document.getElementById('cross'),where=document.getElementById('where');
+const hint=document.getElementById('hint'),pad=document.getElementById('pad'),turn=document.getElementById('turn'),cross=document.getElementById('cross'),where=document.getElementById('where');
 const coarse=matchMedia('(pointer:coarse)').matches;
 function showHint(t){hint.textContent=t;hint.style.opacity=1;clearTimeout(showHint.t);showHint.t=setTimeout(()=>hint.style.opacity=0,5000);}
 function spawn(k){const s=spawns[k];P.x=fx(s[0]);P.z=fz(s[1]);P.yaw=s[2];P.pitch=-.05;P.feet=k==='g'?0:s[3];P.vy=0;P.eye=P.feet+EYE;}
-function enterWalk(k='g'){mode='walk';controls.enabled=false;groups.f.visible=groups.t.visible=true;
+function enterWalk(k='g'){mode='walk';document.getElementById('title').style.display='none';controls.enabled=false;groups.f.visible=groups.t.visible=true;
   document.getElementById('bar').style.display='none';document.getElementById('wbar').style.display='block';
-  joy.style.display=coarse?'block':'none';cross.style.display='block';labelsEl.style.display='none';
+  pad.style.display=turn.style.display=coarse?'grid':'none';cross.style.display='block';labelsEl.style.display='none';
   spawn(k);camera.fov=70;camera.updateProjectionMatrix();
-  showHint(coarse?'Left stick to walk · drag anywhere to look · take the stairs!':'WASD / arrows to walk · drag to look · Shift to run · take the stairs!');}
-function exitWalk(){mode='orbit';controls.enabled=true;document.getElementById('bar').style.display='flex';document.getElementById('wbar').style.display='none';joy.style.display='none';cross.style.display='none';where.style.display='none';labelsEl.style.display='block';camera.fov=50;camera.updateProjectionMatrix();camera.position.set(95,62,110);controls.target.set(fx(540),9,fz(560));setView('all');showHint('Drag to rotate · pinch or scroll to zoom · two-finger / right-drag to pan');}
+  showHint(coarse?'Arrows to walk · ↺ ↻ to turn · drag to look · take the stairs!':'WASD / arrows to walk · drag to look · Shift to run · take the stairs!');}
+function exitWalk(){mode='orbit';document.getElementById('title').style.display='';controls.enabled=true;document.getElementById('bar').style.display='flex';document.getElementById('wbar').style.display='none';pad.style.display=turn.style.display='none';for(const k in keys)keys[k]=false;runBtn.classList.remove('on');cross.style.display='none';where.style.display='none';labelsEl.style.display='block';camera.fov=50;camera.updateProjectionMatrix();camera.position.set(95,62,110);controls.target.set(fx(540),9,fz(560));setView('all');showHint('Drag to rotate · pinch or scroll to zoom · two-finger / right-drag to pan');}
 document.getElementById('walkBtn').onclick=()=>enterWalk(view==='all'?'g':view);
 document.getElementById('wfloors').addEventListener('click',e=>{const w=e.target.dataset?.w;if(!w)return;if(w==='x')exitWalk();else spawn(w);});
 
@@ -487,18 +504,24 @@ renderer.domElement.addEventListener('pointerdown',e=>{if(mode!=='walk')return;l
 renderer.domElement.addEventListener('pointermove',e=>{if(!look||e.pointerId!==look.id)return;const k=coarse?.006:.004;P.yaw-=(e.clientX-look.x)*k;P.pitch=Math.max(-1.3,Math.min(1.3,P.pitch-(e.clientY-look.y)*k));look.x=e.clientX;look.y=e.clientY;});
 const endLook=e=>{if(look&&e.pointerId===look.id)look=null;};
 renderer.domElement.addEventListener('pointerup',endLook);renderer.domElement.addEventListener('pointercancel',endLook);
-// joystick
-const J={x:0,y:0,id:null};
-joy.addEventListener('pointerdown',e=>{J.id=e.pointerId;joy.setPointerCapture(e.pointerId);moveJ(e);});
-function moveJ(e){const r=joy.getBoundingClientRect();let dx=e.clientX-(r.left+60),dy=e.clientY-(r.top+60);const l=Math.hypot(dx,dy),m=45;if(l>m){dx*=m/l;dy*=m/l;}J.x=dx/m;J.y=dy/m;knob.style.transform=`translate(${dx}px,${dy}px)`;}
-joy.addEventListener('pointermove',e=>{if(e.pointerId===J.id)moveJ(e);});
-const endJ=e=>{if(e.pointerId!==J.id)return;J.id=null;J.x=J.y=0;knob.style.transform='';};
-joy.addEventListener('pointerup',endJ);joy.addEventListener('pointercancel',endJ);
+// on-screen keys (same as desktop WASD + arrow turns)
+const runBtn=document.getElementById('runBtn');
+for(const b of document.querySelectorAll('.k[data-k]')){const k=b.dataset.k;
+  const on=e=>{e.preventDefault();keys[k]=true;b.classList.add('on');try{b.setPointerCapture(e.pointerId);}catch(_){}};
+  const off=()=>{keys[k]=false;b.classList.remove('on');};
+  b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off);
+  b.addEventListener('contextmenu',e=>e.preventDefault());}
+runBtn.addEventListener('click',()=>{const r=!keys.ShiftLeft;keys.ShiftLeft=r;runBtn.classList.toggle('on',r);});
+// labels toggle
+let showLabels=true;try{showLabels=localStorage.getItem('h3d-labels')!=='off';}catch(_){}
+const labBtn=document.getElementById('labBtn');
+const setLab=v=>{showLabels=v;labBtn.classList.toggle('on',v);labBtn.setAttribute('aria-pressed',v);labBtn.textContent=v?'Labels on':'Labels off';labelsEl.style.visibility=v?'visible':'hidden';try{localStorage.setItem('h3d-labels',v?'on':'off');}catch(_){}};
+labBtn.onclick=()=>setLab(!showLabels);setLab(showLabels);
 
 function hits(x,z,feet){for(const c of colliders){if(c.y1>feet+STEP&&c.y0<feet+5.7&&x+R>c.x0&&x-R<c.x1&&z+R>c.z0&&z-R<c.z1)return true;}return false;}
 function ground(x,z,feet){let best=-1e9;for(const c of colliders){if(x>=c.x0&&x<=c.x1&&z>=c.z0&&z<=c.z1&&c.y1<=feet+STEP&&c.y1>best)best=c.y1;}return best;}
 function walk(dt){
-  let f=-J.y,s=J.x;
+  let f=0,s=0;
   if(keys.KeyW||keys.ArrowUp)f+=1;if(keys.KeyS||keys.ArrowDown)f-=1;if(keys.KeyA)s-=1;if(keys.KeyD)s+=1;
   if(keys.ArrowLeft)P.yaw+=1.8*dt;if(keys.ArrowRight)P.yaw-=1.8*dt;
   const l=Math.hypot(f,s);if(l>1){f/=l;s/=l;}
