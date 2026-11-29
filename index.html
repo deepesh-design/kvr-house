@@ -397,10 +397,10 @@ tree(fx(135),fz(150),.8);tree(fx(178),fz(150),.8);tree(fx(222),fz(150),.8);tree(
  // sitout
  sofa(g,528,690,556,770,'right',M.fabric2);plant(g,fx(395),fz(712));
  // dining
- // 6-seat dining: total footprint 6' x 4' incl. chairs pulled out (table 4'6" x 2'6")
+ // 4-seat dining: total footprint 6' x 4' incl. chairs pulled out (table 4'6" x 2'6")
  planeP(g,603,412,669,512,b+.013,std({color:0x6e5a48,roughness:1}),4);
  table(g,615.5,424.5,657,499.5,2.5,M.wood);
- for(const zz of[447,477]){chair(g,fx(613.9),fz(zz),'w',.62);chair(g,fx(658.6),fz(zz),'e',.62);}
+ for(const zz of[447,477])chair(g,fx(613.9),fz(zz),'w',.62); // no chairs on the stair side
  chair(g,fx(636.25),fz(422.9),'n',.62);chair(g,fx(636.25),fz(501.1),'s',.62);
  // kitchen
  boxP(g,573,242,765,272,b,b+2.8,M.cabinet);boxP(g,573,242,765,274,b+2.8,b+2.95,M.granite);
