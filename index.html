@@ -540,13 +540,11 @@ tree(fx(135),fz(150),.8);tree(fx(178),fz(150),.8);tree(fx(222),fz(150),.8);tree(
  wall(g,361,242,374,812,[{a:690,b:770,t:'w'}],{out:-1});
  wall(g,374,340,470,347,[{a:395,b:450,t:'d',double:true,side:-1}]);
  boxP(g,386,242,458,256,b,b+3,M.wood);boxP(g,402,242,442,250,b+3,b+5.5,M.gold);cyl(g,fx(422),fz(262),.15,b+3,b+3.4,M.gold,10);
- boxP(g,480,250,494,330,b,b+3.2,M.lwood); // shoe / utility shelf in the back-door lobby
  // ===== PLAN 2B: Plan 2 without the pooja room (corner opens to the hall), movable pooja cabinet instead
  VAR='p4';
  for(let i=0;i<2;i++){box(g,fx(495),fx(550),0,.5*(i+1),fz(229)-(2-i)*.9,fz(229)-(1-i)*.9,M.plinth);}
  wall(g,361,229,778,242,[{a:398,b:445,t:'w'},{a:497,b:547,t:'d'},{a:588,b:640,t:'w'}],{out:-1});
  wall(g,361,242,374,812,[{a:690,b:770,t:'w'}],{out:-1});
- boxP(g,480,250,494,330,b,b+3.2,M.lwood);
  // ===== PLAN 3: Plan 1 + original pooja room, east door kept, north door removed
  VAR='p3';
  for(let i=0;i<2;i++){box(g,fx(390),fx(452),0,.5*(i+1),fz(229)-(2-i)*.9,fz(229)-(1-i)*.9,M.plinth);}
