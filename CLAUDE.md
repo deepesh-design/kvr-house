@@ -41,7 +41,7 @@ from the owner's floor-plan PDF (ground, first, terrace). Single-page three.js a
 - `beginMovable(name, g, pivotPx, pivotPy)` … `endMovable()` captures meshes/colliders into a group.
   `applyMove(m)` applies `dx, dz, q` (quarter turns), `dy` (floor change); `blocked(m)` checks overlap.
 - Movables: **Sofa** (cognac leather L with chaise, `lsofa`), **Dining set** (4 chairs, 6′×4′ zone),
-  **Pooja cabinet** (`poojaCab`, Plan 2B only via `m.plan`), **Person (5 ft)**.
+  **Pooja cabinet** (`poojaCab`, Plan 2B only via `m.plan`), **Kitchen island**, **Person (5 ft)**.
 - Arrange mode (drag in orbit view) and carry mode (walk view: Pick up / Rotate / Place, keys E / R).
   Positions persist in `localStorage` key `kvr-move-v1`; plan in `kvr-plan`; labels in `h3d-labels`.
 

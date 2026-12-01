@@ -594,7 +594,7 @@ tree(fx(135),fz(150),.8);tree(fx(178),fz(150),.8);tree(fx(222),fz(150),.8);tree(
  for(const x of[692,708])for(const y of[250,262])cyl(g,fx(x),fz(y),.25,b+2.95,b+3.05,M.black,12);
  fridge(g,b);
  // island in the middle of the kitchen: 4' x 2' cabinet, granite top with a small overhang
- boxP(g,622,315,689,348,b,b+2.8,M.cabinet);boxP(g,619,312,692,351,b+2.8,b+2.95,M.granite);
+ beginMovable('Kitchen island',g,655.5,331.5);boxP(g,622,315,689,348,b,b+2.8,M.cabinet);boxP(g,619,312,692,351,b+2.8,b+2.95,M.granite);endMovable();
  // toilet
  wc(g,fx(745),fz(625));basin(g,fx(670),fz(612));
  // master
