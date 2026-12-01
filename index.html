@@ -896,7 +896,7 @@ function dropOnExit(){if(!carry)return;if(place()===false){const m=carry.m;Objec
 // ---------- 6 ft person: "Mannequiny" by GDQuest and contributors, CC-BY 4.0 ----------
 let mixer=null;
 {const pm=movables.find(m=>m.name==='Person (6 ft)');
- new THREE.GLTFLoader().load('models/mannequin.glb',gl=>{const o=gl.scene;const H=1.7934,s=6/H;o.scale.setScalar(s);
+ new THREE.GLTFLoader().load('models/mannequin.json',gl=>{const o=gl.scene;const H=1.7934,s=6/H;o.scale.setScalar(s);
    o.position.set(fx(668),LV.g,fz(322));o.rotation.y=-Math.PI*.25;   // stands in the kitchen, facing the hall
    o.traverse(c=>{if(c.isMesh){c.castShadow=true;c.receiveShadow=true;if(c.material){c.material.envMapIntensity=.6;}}});
    pm.inner.add(o);mixer=new THREE.AnimationMixer(o);const idle=gl.animations.find(a=>a.name==='idle')||gl.animations[0];if(idle)mixer.clipAction(idle).play();},
