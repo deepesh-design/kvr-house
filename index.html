@@ -279,7 +279,7 @@ function wall(g,px1,py1,px2,py2,opens=[],o={}){
       // window grill bars (Indian style) on exterior windows
       if(o.out){const gz=o.out>0?b1+.02:b0-.06;for(let k=1;k<Math.round(w/0.5);k++){const xx=p.s+k*w/Math.round(w/0.5);ax?box(g,xx-.03,xx+.03,sill,lt,gz,gz+.04,M.frame,{col:false,cast:false}):box(g,gz,gz+.04,sill,lt,xx-.03,xx+.03,M.frame,{col:false,cast:false});}
         // chajja (sunshade)
-        const d0=o.out>0?b1:b0-1.6,d1=o.out>0?b1+1.6:b0;ax?box(g,p.s-.6,p.e+.6,lt+.3,lt+.6,d0,d1,M.slab,{col:false}):box(g,d0,d1,lt+.3,lt+.6,p.s-.6,p.e+.6,M.slab,{col:false});}
+        if(!p.noShade){const d0=o.out>0?b1:b0-1.6,d1=o.out>0?b1+1.6:b0;ax?box(g,p.s-.6,p.e+.6,lt+.3,lt+.6,d0,d1,M.slab,{col:false}):box(g,d0,d1,lt+.3,lt+.6,p.s-.6,p.e+.6,M.slab,{col:false});}}
     }else{
       const lt=base+7;seg(p.s,p.e,lt,top);
       if(p.t==='d'||p.t==='md'){
@@ -549,7 +549,7 @@ tree(fx(135),fz(150),.8);tree(fx(178),fz(150),.8);tree(fx(222),fz(150),.8);tree(
  VAR='p1';beginMovable('Pooja cabinet',g,433.3,264.8);poojaCab(g,b,400,244,466.6,285.6);CAP.plan='p1';endMovable();VAR=null;
  // exterior walls
  wall(g,765,242,778,928,[{a:295,b:340,t:'w'},{a:535,b:585,t:'w'},{a:610,b:645,t:'v'},{a:725,b:795,t:'w'}],{out:1});
- wall(g,374,800,560,812,[{a:388,b:434,t:'tw'},{a:438,b:496,t:'md'},{a:500,b:546,t:'tw'}],{out:1});
+ wall(g,374,800,560,812,[{a:388,b:434,t:'tw',noShade:1},{a:438,b:496,t:'md'},{a:500,b:546,t:'tw',noShade:1}],{out:1});
  wall(g,560,670,573,928,[],{out:-1});
  wall(g,573,915,765,928,[{a:590,b:645,t:'w'}],{out:1});
  boxP(g,361,908,374,928,b,11,M.wall); // varandah column
