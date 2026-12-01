@@ -898,7 +898,23 @@ let mixer=null;
 {const pm=movables.find(m=>m.name==='Person (6 ft)');
  new THREE.GLTFLoader().load('models/mannequin.json',gl=>{const o=gl.scene;const H=1.7934,s=6/H;o.scale.setScalar(s);
    o.position.set(fx(668),LV.g,fz(322));o.rotation.y=-Math.PI*.25;   // stands in the kitchen, facing the hall
-   o.traverse(c=>{if(c.isMesh){c.castShadow=true;c.receiveShadow=true;if(c.material){c.material.envMapIntensity=.6;}}});
+   // casual outfit painted by body region (bind-pose coordinates, metres, y up, arms along x)
+   const outfit=new THREE.MeshStandardMaterial({roughness:.85,metalness:0,envMapIntensity:.5});
+   outfit.onBeforeCompile=sh=>{
+     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vOP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvOP=position;');
+     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vOP;').replace('#include <color_fragment>',`#include <color_fragment>
+       float y=vOP.y, ax=abs(vOP.x), z=vOP.z;
+       vec3 skin=vec3(.62,.40,.28), shirt=vec3(.18,.36,.40), jeans=vec3(.13,.20,.33), belt=vec3(.22,.13,.07), shoe=vec3(.10,.09,.09), sole=vec3(.92,.92,.9), hair=vec3(.05,.04,.035);
+       vec3 c=skin;
+       if(y<.03) c=sole; else if(y<.11) c=shoe;
+       else if(y<.93) c=jeans;
+       else if(y<.975) c=belt;
+       else if(y<1.47){ c=(ax>.47)?skin:shirt; }
+       else if(y>1.71||(y>1.58&&z<-.035)) c=hair;
+       if(y>.975&&y<1.47&&ax<=.47&&ax>.44) c=shirt*.82;   // sleeve hem
+       if(y>1.44&&y<1.47&&ax<.12) c=shirt*.85;              // collar band
+       diffuseColor.rgb=c;`);};
+   o.traverse(c=>{if(c.isMesh){c.castShadow=true;c.receiveShadow=true;c.material=Array.isArray(c.material)?c.material.map(()=>outfit):outfit;}});
    pm.inner.add(o);mixer=new THREE.AnimationMixer(o);const idle=gl.animations.find(a=>a.name==='idle')||gl.animations[0];if(idle)mixer.clipAction(idle).play();},
    undefined,()=>console.warn('person model could not load'));}
 
