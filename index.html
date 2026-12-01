@@ -65,7 +65,6 @@ button:focus-visible{outline:3px solid #0a5cff;outline-offset:2px}
 </head>
 <body>
 <div id="title" class="ui"><b>KVR House · 43′ × 51′ plot</b><span>G+1 residence · road on west · 2,193 sq ft</span>
-<small class="cred">Figure: <a href="https://github.com/gdquest-demos/godot-3d-mannequin" target="_blank" rel="noopener">Mannequiny</a> by GDQuest, CC-BY 4.0</small>
 <label class="pl"><span>Layout</span><select id="planSel"><option value="p1">Plan 1 · pooja cabinet</option><option value="p2">Plan 2 · NE pooja</option><option value="p3">Plan 3 · pooja room, east door</option></select></label></div>
 <div id="compass" class="ui" aria-label="Compass"><div id="needle"></div></div>
 <div id="where" class="ui"></div>
@@ -558,8 +557,8 @@ tree(fx(135),fz(150),.8);tree(fx(178),fz(150),.8);tree(fx(222),fz(150),.8);tree(
  boxP(g,482,242,556,256,b,b+3,M.wood);boxP(g,500,242,540,250,b+3,b+5.5,M.gold);cyl(g,fx(520),fz(262),.15,b+3,b+3.4,M.gold,10);
  VAR=null;
  boxP(g,560,375,573,390,b,11,M.wall);      // RCC column stays in both plans; this area opens into the kitchen
- // 6 ft person in the kitchen (model loads asynchronously into this movable)
- beginMovable('Person (6 ft)',g,668,322);addCol({x0:fx(668)-.9,x1:fx(668)+.9,z0:fz(322)-.6,z1:fz(322)+.6,y0:b,y1:b+6});endMovable();
+ // 5 ft family member (Meshy GLB, local only; removed again if the file is missing)
+ beginMovable('Person (5 ft)',g,612,296);addCol({x0:fx(612)-.8,x1:fx(612)+.8,z0:fz(296)-.8,z1:fz(296)+.8,y0:b,y1:b+5});endMovable();
  // Plan 1: movable pooja cabinet 4' W x 2'6" D x 7' H, back to the east wall
  VAR='p1';beginMovable('Pooja cabinet',g,433.3,264.8);poojaCab(g,b,400,244,466.6,285.6);CAP.plan='p1';endMovable();VAR=null;
  // exterior walls
@@ -893,37 +892,23 @@ carryRot.onclick=()=>{if(!carry)return;carry.m.q=(carry.m.q+1)%4;applyMove(carry
 addEventListener('keydown',e=>{if(mode!=='walk')return;if(e.code==='KeyE')carryBtn.onclick();if(e.code==='KeyR')carryRot.onclick();});
 function dropOnExit(){if(!carry)return;if(place()===false){const m=carry.m;Object.assign(m,carry.prev);ghost(m,false);for(const o of m.cols)o.c.carry=false;applyMove(m);groups[lvOf(m.floor+m.dy)].add(m.outer);carry=null;}}
 
-// ---------- 6 ft person: "Mannequiny" by GDQuest and contributors, CC-BY 4.0 ----------
-let mixer=null;
-{const pm=movables.find(m=>m.name==='Person (6 ft)');
- new THREE.GLTFLoader().load('models/mannequin.json',gl=>{const o=gl.scene;const H=1.7934,s=6/H;o.scale.setScalar(s);
-   o.position.set(fx(668),LV.g,fz(322));o.rotation.y=-Math.PI*.25;   // stands in the kitchen, facing the hall
-   // casual outfit painted by body region (bind-pose coordinates, metres, y up, arms along x)
-   const outfit=new THREE.MeshStandardMaterial({roughness:.85,metalness:0,envMapIntensity:.5});
-   outfit.onBeforeCompile=sh=>{
-     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vOP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvOP=position;');
-     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vOP;').replace('#include <color_fragment>',`#include <color_fragment>
-       float y=vOP.y, ax=abs(vOP.x), z=vOP.z;
-       vec3 skin=vec3(.62,.40,.28), shirt=vec3(.18,.36,.40), jeans=vec3(.13,.20,.33), belt=vec3(.22,.13,.07), shoe=vec3(.10,.09,.09), sole=vec3(.92,.92,.9), hair=vec3(.05,.04,.035);
-       vec3 c=skin;
-       if(y<.03) c=sole; else if(y<.11) c=shoe;
-       else if(y<.93) c=jeans;
-       else if(y<.975) c=belt;
-       else if(y<1.47){ c=(ax>.47)?skin:shirt; }
-       else if(y>1.71||(y>1.58&&z<-.035)) c=hair;
-       if(y>.975&&y<1.47&&ax<=.47&&ax>.44) c=shirt*.82;   // sleeve hem
-       if(y>1.44&&y<1.47&&ax<.12) c=shirt*.85;              // collar band
-       diffuseColor.rgb=c;`);};
-   o.traverse(c=>{if(c.isMesh){c.castShadow=true;c.receiveShadow=true;c.material=Array.isArray(c.material)?c.material.map(()=>outfit):outfit;}});
-   pm.inner.add(o);mixer=new THREE.AnimationMixer(o);const idle=gl.animations.find(a=>a.name==='idle')||gl.animations[0];if(idle)mixer.clipAction(idle).play();},
-   undefined,()=>console.warn('person model could not load'));}
+// ---------- 5 ft family member: Meshy image-to-3D, local only (models/family-5ft.glb is git-excluded) ----------
+{const pm=movables.find(m=>m.name==='Person (5 ft)');
+ new THREE.GLTFLoader().load('models/family-5ft.glb',gl=>{const o=gl.scene;
+   const bb=new THREE.Box3().setFromObject(o),sz=bb.getSize(new THREE.Vector3()),s=5/sz.y;
+   const wrap=new THREE.Group();o.position.set(-(bb.min.x+bb.max.x)/2,-bb.min.y,-(bb.min.z+bb.max.z)/2);wrap.add(o);
+   wrap.scale.setScalar(s);wrap.position.set(fx(612),LV.g,fz(296));wrap.rotation.y=-Math.PI*.25;   // facing the hall
+   o.traverse(c=>{if(c.isMesh){c.castShadow=true;c.receiveShadow=true;}});
+   pm.inner.add(wrap);},
+   undefined,()=>{const i=movables.indexOf(pm);if(i>=0)movables.splice(i,1);
+     for(const {c} of pm.cols){const j=colliders.indexOf(c);if(j>=0)colliders.splice(j,1);}pm.outer.parent&&pm.outer.parent.remove(pm.outer);});}
 
 // compass
 const needle=document.getElementById('needle'),dir=new THREE.Vector3();
 const tmp=new THREE.Vector3();
 let last=performance.now();
 function loop(now){
-  const dt=Math.min(.05,(now-last)/1000);last=now;if(mixer)mixer.update(dt);
+  const dt=Math.min(.05,(now-last)/1000);last=now;
   if(mode==='walk'){walk(dt);carryStep();const lk=lvlKey();for(const l of labels){let on=l.lvl===lk&&(!l.pl||l.pl===PLAN)&&Math.hypot(l.p.x-P.x,l.p.z-P.z)<40;
       if(on){tmp.copy(l.p);tmp.y=LV[lk]+6.2;tmp.project(camera);on=tmp.z<1&&Math.abs(tmp.x)<1.1&&Math.abs(tmp.y)<1.1;}
       l.e.style.display=on?'block':'none';if(on){l.e.style.left=((tmp.x+1)/2*innerWidth)+'px';l.e.style.top=((1-tmp.y)/2*innerHeight)+'px';}}}
