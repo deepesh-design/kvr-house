@@ -27,19 +27,21 @@ from the owner's floor-plan PDF (ground, first, terrace). Single-page three.js a
 - Groups: `groups.site / g / f / t` (floor cutaway views hide upper groups).
 
 ## Plan variants (Layout dropdown)
-- `VAR = 'p1' | 'p2' | 'p3'` while building puts meshes into `VG[VAR]` and tags colliders `c.v`.
-  `setPlan(p)` toggles visibility; collision code skips colliders whose `c.v !== PLAN`.
-- **Plan 1 · pooja cabinet** — NE corner open, north door kept, east door removed, wall by kitchen
-  removed (RCC column kept), 4′ normal east window, movable 4′×2.5′×7′ pooja cabinet.
-- **Plan 2 · NE pooja** — pooja room in NE corner, NE doors removed, back door on east wall between
+- `VAR = 'p2' | 'p4' | 'p3'` while building puts meshes into `VG[VAR]` and tags colliders `c.v`.
+  `setPlan(p)` toggles visibility; collision code skips colliders whose `c.v !== PLAN`. Default `p4`.
+- Old Plan 1 (open NE corner, north + west doors) was removed at the owner's request.
+- **Plan 2 · NE pooja** (`p2`) — pooja room in NE corner, NE doors removed, back door on east wall between
   pooja and kitchen, lobby open to kitchen.
-- **Plan 3 · pooja room, east door** — Plan 1 + original pooja room, east door kept, north door removed.
+- **Plan 2B · NE pooja cabinet** (`p4`) — Plan 2 without the pooja room (corner opens to the hall,
+  ventilator becomes a window), movable 4′×2.5′×7′ pooja cabinet in the corner instead.
+- **Plan 3 · pooja room, east door** (`p3`) — original pooja room, east door kept, north door removed.
+- Kitchen island (all plans): 4′×2′ cabinet + granite top, px 622–689 × 315–348, centre of the kitchen.
 
 ## Movable furniture
 - `beginMovable(name, g, pivotPx, pivotPy)` … `endMovable()` captures meshes/colliders into a group.
   `applyMove(m)` applies `dx, dz, q` (quarter turns), `dy` (floor change); `blocked(m)` checks overlap.
 - Movables: **Sofa** (cognac leather L with chaise, `lsofa`), **Dining set** (4 chairs, 6′×4′ zone),
-  **Pooja cabinet** (`poojaCab`, Plan 1 only via `m.plan`), **Person (5 ft)**.
+  **Pooja cabinet** (`poojaCab`, Plan 2B only via `m.plan`), **Person (5 ft)**.
 - Arrange mode (drag in orbit view) and carry mode (walk view: Pick up / Rotate / Place, keys E / R).
   Positions persist in `localStorage` key `kvr-move-v1`; plan in `kvr-plan`; labels in `h3d-labels`.
 
