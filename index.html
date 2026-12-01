@@ -93,7 +93,7 @@ button:focus-visible{outline:3px solid #0a5cff;outline-offset:2px}
   <button class="k" data-k="ArrowRight" aria-label="Turn right">↻</button>
   <button class="k wide" id="runBtn">Run</button>
 </div>
-<div id="hint" class="ui">Drag to rotate · pinch or scroll to zoom · two-finger / right-drag to pan</div>
+<div id="hint" class="ui">Drag to rotate · scroll or pinch to zoom · Shift+drag to pan</div>
 <div id="bar" class="ui">
   <div class="seg" id="views">
     <button data-v="all" class="on">House</button><button data-v="g">Ground</button><button data-v="f">First</button><button data-v="t">Terrace</button>
@@ -681,9 +681,8 @@ const L=(lvl,px,py,t,s,pl)=>{const e=document.createElement('div');e.className='
 let view='all',mode='orbit';
 const views=document.getElementById('views');
 function setView(v){view=v;for(const b of views.children)b.classList.toggle('on',b.dataset.v===v);
-  groups.f.visible=v!=='g';groups.t.visible=v==='all'||v==='t';
-  const ty={all:9,g:3,f:13,t:22}[v];const d=camera.position.clone().sub(controls.target);controls.target.y=ty;camera.position.copy(controls.target).add(d);}
-views.addEventListener('click',e=>{const v=e.target.dataset?.v;if(v){setView(v);if(v!=='all'){const tgt=controls.target;camera.position.set(tgt.x+38,tgt.y+62,tgt.z+46);}}});
+  groups.f.visible=v!=='g';groups.t.visible=v==='all'||v==='t';}   // cutaway only; the camera stays where it is
+views.addEventListener('click',e=>{const v=e.target.dataset?.v;if(v)setView(v);});
 
 // ---------- walk mode ----------
 const P={x:0,z:0,feet:0,vy:0,yaw:0,pitch:0,eye:0},R=.6,EYE=5.3,STEP=.95;
@@ -693,12 +692,36 @@ const coarse=matchMedia('(pointer:coarse)').matches;
 function showHint(t){hint.textContent=t;hint.style.opacity=1;clearTimeout(showHint.t);showHint.t=setTimeout(()=>hint.style.opacity=0,5000);}
 function spawn(k){const s=spawns[k];P.x=fx(s[0]);P.z=fz(s[1]);P.yaw=s[2];P.pitch=-.05;P.feet=k==='g'?0:s[3];P.vy=0;P.eye=P.feet+EYE;
   if(hits(P.x,P.z,P.feet)){const x0=P.x,z0=P.z;outer:for(let r=.5;r<12;r+=.5)for(let a=0;a<6.28;a+=.4){const x=x0+Math.cos(a)*r,z=z0+Math.sin(a)*r;if(!hits(x,z,P.feet)&&Math.abs(ground(x,z,P.feet)-P.feet)<.2){P.x=x;P.z=z;break outer;}}}}
-function enterWalk(k='g'){setProj('p');mode='walk';projEl.style.display='none';document.getElementById('wextra').prepend(labBtn);controls.enabled=false;groups.f.visible=groups.t.visible=true;
+// smooth camera flights between orbit and walk
+let trans=null,orbitSave=null;
+function camTrans(toPos,toQuat,toFov,ms,done){trans={s:performance.now(),ms,p0:pcam.position.clone(),q0:pcam.quaternion.clone(),f0:pcam.fov,p1:toPos,q1:toQuat,f1:toFov,done};}
+function stepTrans(){const t=Math.min(1,(performance.now()-trans.s)/trans.ms),k=t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+  pcam.position.lerpVectors(trans.p0,trans.p1,k);pcam.quaternion.slerpQuaternions(trans.q0,trans.q1,k);pcam.fov=trans.f0+(trans.f1-trans.f0)*k;pcam.updateProjectionMatrix();
+  if(t>=1){const d=trans.done;trans=null;if(d)d();}}
+const hideAbove=lv=>{groups.f.visible=lv!=='g';groups.t.visible=lv==='t';};
+// stand at a free spot near (x,z) on floor k
+function spawnAt(x,z,yaw,k){const base=LV[k],fl=(x,z)=>{const g=ground(x,z,base+.2);return g<-100?0:g;};let ok=null;
+  for(let r=0;r<14&&!ok;r+=.5)for(let a=0;a<6.28;a+=r?.4:7){const xx=x+Math.cos(a)*r,zz=z+Math.sin(a)*r,ff=fl(xx,zz);if(!hits(xx,zz,ff)){ok=[xx,zz,ff];break;}}
+  if(!ok){spawn(k);P.yaw=yaw;return;}
+  P.x=ok[0];P.z=ok[1];P.feet=ok[2];P.eye=P.feet+EYE;P.yaw=yaw;P.pitch=-.12;P.vy=0;}
+function enterWalk(k='g'){if(trans||mode==='walk')return;
+  orbitSave={pos:camera.position.clone(),tgt:controls.target.clone(),view,proj:camera.isOrthographicCamera?'o':'p'};
+  setProj('p');mode='trans';fly=null;projEl.style.display='none';document.getElementById('wextra').prepend(labBtn);controls.enabled=false;
   document.getElementById('bar').style.display='none';document.getElementById('wbar').style.display='flex';
-  pad.style.display=turn.style.display=coarse?'grid':'none';cross.style.display='block';labelsEl.style.display='block';
-  spawn(k);camera.fov=70;camera.updateProjectionMatrix();
-  showHint(coarse?'Arrows to walk · drag to look · toolbar: Pan = drag to move, Zoom = lens':'WASD to walk · drag to look · toolbar: Pan = drag to move, Zoom = lens');}
-function exitWalk(){dropOnExit();carryEl.style.display='none';mode='orbit';navUi(true);labSeg.append(labBtn);controls.enabled=true;document.getElementById('bar').style.display='flex';document.getElementById('wbar').style.display='none';pad.style.display=turn.style.display='none';for(const k in keys)keys[k]=false;runBtn.classList.remove('on');cross.style.display='none';where.style.display='none';labelsEl.style.display='block';camera.fov=50;camera.updateProjectionMatrix();camera.position.set(95,62,110);controls.target.set(fx(540),9,fz(560));setView('all');showHint('Drag to rotate · pinch or scroll to zoom · two-finger / right-drag to pan');}
+  pad.style.display=turn.style.display=coarse?'grid':'none';labelsEl.style.display='block';
+  // land a few feet behind the point being looked at, facing the same way
+  const f=new THREE.Vector3();pcam.getWorldDirection(f);f.y=0;if(f.lengthSq()<1e-4)f.set(-1,0,0);f.normalize();
+  spawnAt(controls.target.x-f.x*6,controls.target.z-f.z*6,Math.atan2(-f.x,-f.z),k);hideAbove(lvlKey());
+  camTrans(new THREE.Vector3(P.x,P.eye,P.z),new THREE.Quaternion().setFromEuler(new THREE.Euler(P.pitch,P.yaw,0,'YXZ')),70,1000,()=>{
+    mode='walk';groups.f.visible=groups.t.visible=true;cross.style.display='block';
+    showHint(coarse?'Arrows to walk · drag to look · toolbar: Pan = drag to move, Zoom = lens':'WASD to walk · drag to look · Shift+drag to move');});}
+function exitWalk(after){if(trans||mode!=='walk')return;dropOnExit();carryEl.style.display='none';mode='trans';
+  labSeg.append(labBtn);document.getElementById('bar').style.display='flex';document.getElementById('wbar').style.display='none';pad.style.display=turn.style.display='none';
+  for(const k in keys)keys[k]=false;runBtn.classList.remove('on');cross.style.display='none';where.style.display='none';labelsEl.style.display='block';
+  const sv=orbitSave||{pos:HOME.pos.clone(),tgt:HOME.tgt.clone(),view:'all',proj:'p'};hideAbove(lvlKey());
+  const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(sv.pos,sv.tgt,new THREE.Vector3(0,1,0)));
+  camTrans(sv.pos.clone(),q,50,900,()=>{pcam.position.copy(sv.pos);controls.target.copy(sv.tgt);mode='orbit';navUi(true);controls.enabled=true;setView(sv.view);
+    if(sv.proj==='o')setProj('o');controls.update();if(after)after();else showHint('Drag to rotate · scroll or pinch to zoom · Shift+drag to pan');});}
 document.getElementById('walkBtn').onclick=()=>enterWalk(view==='all'?'g':view);
 document.getElementById('wfloors').addEventListener('click',e=>{const w=e.target.dataset?.w;if(!w)return;if(w==='x')exitWalk();else spawn(w);});
 
@@ -707,7 +730,7 @@ const keys={};addEventListener('keydown',e=>{keys[e.code]=true;});addEventListen
 let look=null;
 renderer.domElement.addEventListener('pointerdown',e=>{if(mode!=='walk')return;look={id:e.pointerId,x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId);});
 renderer.domElement.addEventListener('pointermove',e=>{if(!look||e.pointerId!==look.id)return;const ddx=e.clientX-look.x,ddy=e.clientY-look.y;look.x=e.clientX;look.y=e.clientY;
-  if(navMode==='pan'){moveBy(-ddy*.03,ddx*.03);}
+  if(navMode==='pan'||e.shiftKey){moveBy(-ddy*.03,ddx*.03);}
   else if(navMode==='zoom'){camera.fov=Math.max(30,Math.min(95,camera.fov+ddy*.15));camera.updateProjectionMatrix();}
   else{const k=coarse?.006:.004;P.yaw-=ddx*k;P.pitch=Math.max(-1.3,Math.min(1.3,P.pitch-ddy*k));}});
 const endLook=e=>{if(look&&e.pointerId===look.id)look=null;};
@@ -726,7 +749,7 @@ const labBtn=document.getElementById('labBtn');
 const setLab=v=>{showLabels=v;labBtn.classList.toggle('on',v);labBtn.setAttribute('aria-pressed',v);labBtn.textContent=v?'Labels on':'Labels off';labelsEl.style.visibility=v?'visible':'hidden';try{localStorage.setItem('h3d-labels',v?'on':'off');}catch(_){}};
 labBtn.onclick=()=>setLab(!showLabels);setLab(showLabels);
 const labSeg=labBtn.parentElement;
-document.getElementById('wArr').onclick=()=>{exitWalk();enterArrange();};
+document.getElementById('wArr').onclick=()=>exitWalk(enterArrange);
 
 function hits(x,z,feet){for(const c of colliders){if(c.carry||(c.v&&c.v!==PLAN))continue;if(c.y1>feet+STEP&&c.y0<feet+5.7&&x+R>c.x0&&x-R<c.x1&&z+R>c.z0&&z-R<c.z1)return true;}return false;}
 function ground(x,z,feet){let best=-1e9;for(const c of colliders){if(c.carry||(c.v&&c.v!==PLAN))continue;if(x>=c.x0&&x<=c.x1&&z>=c.z0&&z<=c.z1&&c.y1<=feet+STEP&&c.y1>best)best=c.y1;}return best;}
@@ -761,28 +784,35 @@ let sel=movables.find(m=>m.name==='Dining set'),drag=null;
 const helper=new THREE.BoxHelper(sel.outer,0xffb400);helper.visible=false;scene.add(helper);
 const abar=document.getElementById('abar'),selName=document.getElementById('selName');
 function select(m){sel=m;helper.setFromObject(m.outer);selName.textContent=m.name;}
-function enterArrange(){mode='arrange';setView('g');const t=controls.target;camera.position.set(t.x+6,t.y+48,t.z+30);
+let arrView=null;
+function enterArrange(){if(trans||mode==='arrange')return;mode='arrange';fly=null;arrView=view;if(view==='all')setView('g');controls.enableDamping=false;   // camera stays put; no drift while dragging
   document.getElementById('bar').style.display='none';abar.style.display='block';labelsEl.style.display='none';helper.visible=true;select(sel);
-  showHint(coarse?'Touch and drag the furniture to move it':'Drag the sofa, dining set or pooja cabinet to move it');}
-function exitArrange(){mode='orbit';abar.style.display='none';document.getElementById('bar').style.display='flex';labelsEl.style.display='block';helper.visible=false;saveMoves();}
+  showHint(coarse?'Drag furniture or the figure to move it':'Drag furniture or the figure to move it · Shift+drag to pan');}
+function exitArrange(){if(drag)return;mode='orbit';controls.enableDamping=true;if(arrView==='all')setView('all');abar.style.display='none';document.getElementById('bar').style.display='flex';labelsEl.style.display='block';helper.visible=false;saveMoves();}
 document.getElementById('arrBtn').onclick=enterArrange;
 document.getElementById('doneBtn').onclick=exitArrange;
 document.getElementById('rotBtn').onclick=()=>{const q0=sel.q;sel.q=(sel.q+1)%4;applyMove(sel);if(blocked(sel)){sel.q=q0;applyMove(sel);showHint('Not enough room to rotate here — move it first');}helper.setFromObject(sel.outer);saveMoves();};
 document.getElementById('resBtn').onclick=()=>{Object.assign(sel,{dx:0,dz:0,q:0,dy:0});applyMove(sel);groups[sel.g].add(sel.outer);helper.setFromObject(sel.outer);saveMoves();};
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),fplane=new THREE.Plane(new THREE.Vector3(0,1,0),0),hp=new THREE.Vector3();
 const toPlane=e=>{const r=renderer.domElement.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(ndc,camera);return ray.ray.intersectPlane(fplane,hp);};
-addEventListener('pointerdown',e=>{if(mode!=='arrange'||drag||e.target!==renderer.domElement)return;
+// camera gestures and object drags never run together
+let camGesture=false;controls.addEventListener('start',()=>camGesture=true);controls.addEventListener('end',()=>camGesture=false);
+addEventListener('pointerdown',e=>{if(mode!=='arrange'||e.target!==renderer.domElement)return;
+  if(drag){e.stopImmediatePropagation();e.preventDefault();return;}   // extra fingers during a drag don't move the camera
+  if(e.shiftKey||camGesture||e.button>0)return;
   const r=renderer.domElement.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(ndc,camera);
   const hits=ray.intersectObjects(movables.filter(m=>m.outer.visible&&m.outer.parent.visible).map(m=>m.outer),true);if(!hits.length)return;
   let o=hits[0].object;const m=movables.find(mm=>{let p=o;while(p){if(p===mm.outer)return true;p=p.parent;}return false;});if(!m)return;
   select(m);fplane.constant=-(m.floor+(m.dy||0));if(!toPlane(e))return;
-  drag={m,id:e.pointerId,sx:hp.x,sz:hp.z,dx0:m.dx,dz0:m.dz};controls.enabled=false;
+  drag={m,id:e.pointerId,sx:hp.x,sz:hp.z,dx0:m.dx,dz0:m.dz,ok:{dx:m.dx,dz:m.dz}};controls.enabled=false;
   try{renderer.domElement.setPointerCapture(e.pointerId);}catch(_){}e.stopImmediatePropagation();e.preventDefault();},true);
 addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;e.stopImmediatePropagation();if(!toPlane(e))return;
-  const m=drag.m,snap=v=>Math.round(v*4)/4,nx=snap(drag.dx0+hp.x-drag.sx),nz=snap(drag.dz0+hp.z-drag.sz),ox=m.dx,oz=m.dz;
-  m.dx=nx;m.dz=nz;applyMove(m);if(blocked(m)){m.dx=nx;m.dz=oz;applyMove(m);if(blocked(m)){m.dx=ox;m.dz=nz;applyMove(m);if(blocked(m)){m.dx=ox;m.dz=oz;applyMove(m);}}}
-  helper.setFromObject(m.outer);},true);
-const endDrag=e=>{if(!drag||e.pointerId!==drag.id)return;drag=null;controls.enabled=true;saveMoves();};
+  // follows the pointer freely (through walls too); red outline = no room there
+  const m=drag.m,snap=v=>Math.round(v*4)/4;m.dx=snap(drag.dx0+hp.x-drag.sx);m.dz=snap(drag.dz0+hp.z-drag.sz);applyMove(m);
+  const b=blocked(m);if(!b)drag.ok={dx:m.dx,dz:m.dz};helper.material.color.set(b?0xff3b30:0xffb400);helper.setFromObject(m.outer);},true);
+const endDrag=e=>{if(!drag||e.pointerId!==drag.id)return;const m=drag.m;
+  if(blocked(m)){m.dx=drag.ok.dx;m.dz=drag.ok.dz;applyMove(m);showHint('No room there, moved back');}
+  helper.material.color.set(0xffb400);helper.setFromObject(m.outer);drag=null;controls.enabled=true;saveMoves();};
 addEventListener('pointerup',endDrag,true);addEventListener('pointercancel',endDrag,true);
 
 // ---------- view cube, projection, nav toolbar ----------
@@ -817,9 +847,27 @@ navEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retu
   if(mode==='walk'){if(b.dataset.z){if(b.dataset.z==='home')spawn(lvlKey());else{camera.fov=Math.max(30,Math.min(95,camera.fov+(b.dataset.z==='in'?-8:8)));camera.updateProjectionMatrix();}}return;}
   if(b.dataset.z==='in')dolly(.8);if(b.dataset.z==='out')dolly(1.25);
   if(b.dataset.z==='home'){if(view!=='all')setView('all');flyTo(HOME.pos.clone().sub(HOME.tgt),camera.isOrthographicCamera?HOME.pos.distanceTo(HOME.tgt):HOME.pos.distanceTo(HOME.tgt),HOME.tgt);if(camera.isOrthographicCamera){camera.zoom=1;camera.updateProjectionMatrix();}}});
+// two-finger trackpad scroll, pinch or mouse wheel: zoom toward the cursor
+const _zpl=new THREE.Plane(new THREE.Vector3(0,1,0),0),_zp=new THREE.Vector3();
+function zoomAt(cx,cy,f){
+  if(mode==='walk'){camera.fov=Math.max(30,Math.min(95,camera.fov*f));camera.updateProjectionMatrix();return;}
+  if(mode!=='orbit'&&mode!=='arrange')return;fly=null;
+  const r=renderer.domElement.getBoundingClientRect();ndc.set((cx-r.left)/r.width*2-1,-((cy-r.top)/r.height)*2+1);ray.setFromCamera(ndc,camera);
+  if(camera.isOrthographicCamera){const a=ray.ray.origin.clone();camera.zoom=Math.min(25,Math.max(.15,camera.zoom/f));camera.updateProjectionMatrix();
+    ray.setFromCamera(ndc,camera);a.sub(ray.ray.origin);camera.position.add(a);controls.target.add(a);controls.update();return;}
+  _zpl.constant=-controls.target.y;let p=ray.ray.intersectPlane(_zpl,_zp);
+  if(!p||p.distanceTo(camera.position)>controls.maxDistance*1.5)p=controls.target.clone();else p=p.clone();
+  const dist=camera.position.distanceTo(controls.target),k=Math.min(controls.maxDistance,Math.max(controls.minDistance,dist*f))/dist;
+  camera.position.sub(p).multiplyScalar(k).add(p);controls.target.sub(p).multiplyScalar(k).add(p);controls.update();}
+addEventListener('wheel',e=>{if(e.target!==renderer.domElement)return;e.preventDefault();e.stopImmediatePropagation();
+  const d=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?400:1);zoomAt(e.clientX,e.clientY,Math.exp(Math.max(-80,Math.min(80,d))*(e.ctrlKey?.01:.003)));},{capture:true,passive:false});
+let gsc=1;addEventListener('gesturestart',e=>{e.preventDefault();gsc=1;});   // Safari trackpad pinch
+addEventListener('gesturechange',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,gsc/e.scale);gsc=e.scale;});
+// Shift+drag always pans (OrbitControls pans a Shift+left-drag when LEFT is set to rotate)
+addEventListener('pointerdown',e=>{if(e.target!==renderer.domElement)return;controls.mouseButtons.LEFT=(e.shiftKey||navMode!=='pan')?THREE.MOUSE.ROTATE:THREE.MOUSE.PAN;},true);
 // zoom-mode drag (registered after arrange so furniture drag still wins)
 let zd=null;
-addEventListener('pointerdown',e=>{if(mode==='walk'||navMode!=='zoom'||e.target!==renderer.domElement||zd)return;zd={id:e.pointerId,y:e.clientY};e.stopImmediatePropagation();},true);
+addEventListener('pointerdown',e=>{if(mode==='walk'||mode==='trans'||navMode!=='zoom'||e.shiftKey||e.target!==renderer.domElement||zd)return;zd={id:e.pointerId,y:e.clientY};e.stopImmediatePropagation();},true);
 addEventListener('pointermove',e=>{if(!zd||e.pointerId!==zd.id)return;dolly(Math.exp((e.clientY-zd.y)*0.006));zd.y=e.clientY;e.stopImmediatePropagation();},true);
 const zEnd=e=>{if(zd&&e.pointerId===zd.id)zd=null;};addEventListener('pointerup',zEnd,true);addEventListener('pointercancel',zEnd,true);
 // view cube scene
@@ -909,7 +957,8 @@ const tmp=new THREE.Vector3();
 let last=performance.now();
 function loop(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
-  if(mode==='walk'){walk(dt);carryStep();const lk=lvlKey();for(const l of labels){let on=l.lvl===lk&&(!l.pl||l.pl===PLAN)&&Math.hypot(l.p.x-P.x,l.p.z-P.z)<40;
+  if(trans){stepTrans();for(const l of labels)l.e.style.display='none';}
+  else if(mode==='walk'){walk(dt);carryStep();const lk=lvlKey();for(const l of labels){let on=l.lvl===lk&&(!l.pl||l.pl===PLAN)&&Math.hypot(l.p.x-P.x,l.p.z-P.z)<40;
       if(on){tmp.copy(l.p);tmp.y=LV[lk]+6.2;tmp.project(camera);on=tmp.z<1&&Math.abs(tmp.x)<1.1&&Math.abs(tmp.y)<1.1;}
       l.e.style.display=on?'block':'none';if(on){l.e.style.left=((tmp.x+1)/2*innerWidth)+'px';l.e.style.top=((1-tmp.y)/2*innerHeight)+'px';}}}
   else if(mode==='arrange'){if(fly)stepFly(dt);else controls.update();}else{if(fly)stepFly(dt);else controls.update();

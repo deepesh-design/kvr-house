@@ -44,6 +44,13 @@ from the owner's floor-plan PDF (ground, first, terrace). Single-page three.js a
   Positions persist in `localStorage` key `kvr-move-v1`; plan in `kvr-plan`; labels in `h3d-labels`.
 
 ## Navigation / UI
+- Camera rules (owner's ask): buttons never move the camera. Floor cutaways and Arrange only toggle
+  visibility; only Home and the view cube fly the camera. Wheel / trackpad two-finger scroll / pinch
+  (ctrl-wheel, Safari gesture events) zoom toward the cursor (`zoomAt`); Shift+drag always pans.
+- Walk in/out are animated (`camTrans`): walk lands ~6′ behind the orbit target on the chosen floor
+  (`spawnAt`), facing the same way; Exit flies back to the saved orbit view (`orbitSave`).
+- Arrange: drag follows the pointer freely (through walls), red box = no room, drop on a blocked
+  spot reverts to the last free spot. No damping in Arrange; camera and object drags never overlap.
 - Orbit: OrbitControls + left toolbar (Rotate / Pan / Zoom modes, +/−, Home), view cube with
   N/E/S/W compass ring (click = face that direction), Persp/Ortho toggle.
 - Walk: WASD/arrows (+Shift run), drag to look; phones get on-screen ▲▼◀▶ + ↺ ↻ + Run.
