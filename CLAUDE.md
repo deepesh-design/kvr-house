@@ -1,0 +1,77 @@
+# KVR House — 3D walkthrough (handoff notes)
+
+Interactive 3D model of **KVR House**, a G+1 residence on a 43′ × 51′ plot (road on the west), built
+from the owner's floor-plan PDF (ground, first, terrace). Single-page three.js app.
+
+- Live site: https://deepesh-design.github.io/kvr-house/ (GitHub Pages, `main` branch, root)
+- Everything lives in `index.html` (~1,000 lines, inline CSS + JS). `models/mannequin.json` is the 6 ft figure.
+- Libraries load from jsDelivr, pinned to **three@0.147.0** (last version with `examples/js` UMD builds):
+  `three.min.js`, `OrbitControls`, `RoomEnvironment`, `RoundedBoxGeometry`, `GLTFLoader`.
+- A mirror of the page is also published as a private claude.ai artifact; it only serves
+  .html/.json/.js etc. (no .glb) — that's why the model is glTF-JSON with an embedded base64 buffer.
+
+## Coordinate system (important)
+- 1 unit = 1 foot. **North = −X, South = +X, East = −Z, West = +Z (road/front)**, Y up.
+- Geometry is authored in **plan-pixel coordinates** from the 40-dpi PDF render and converted:
+  `fx(px) = (px − 111) / 16.65`, `fz(py) = (py − 129) / 16.65`. Plot spans px 111–827 × 129–978.
+- Levels: `LV = {g: 1.5, f: 11.5, t: 21.5}` (plinth 1.5′, 10′ floor-to-floor, 0.5′ slabs).
+- Stairs: U-shape, 22 risers (`RISE = 10/22`), stair box px x642–765, y390–595.
+
+## Builders (top of the script)
+- `box(g, x0,x1, y0,y1, z0,z1, mat, {col, cast, parent})` — feet; adds a collider unless `col:false`.
+- `boxP(...)`, `planeP(...)` — same in plan pixels. `rbox` = rounded box. `cyl`, `plane` (world-UV tiled).
+- `wall(level, px1,py1,px2,py2, openings, {out, h, base, mat})` — axis-aligned wall with openings
+  `{a,b,t}` where `t` ∈ `d` door, `md` main door, `w` window (3′ sill), `tw` tall window (1′ sill),
+  `v` ventilator, `sd` sliding door; `double`, `side`, `noShade` options. `out` = exterior side (±1) →
+  exterior paint face, window grills and chajjas.
+- Groups: `groups.site / g / f / t` (floor cutaway views hide upper groups).
+
+## Plan variants (Layout dropdown)
+- `VAR = 'p1' | 'p2' | 'p3'` while building puts meshes into `VG[VAR]` and tags colliders `c.v`.
+  `setPlan(p)` toggles visibility; collision code skips colliders whose `c.v !== PLAN`.
+- **Plan 1 · pooja cabinet** — NE corner open, north door kept, east door removed, wall by kitchen
+  removed (RCC column kept), 4′ normal east window, movable 4′×2.5′×7′ pooja cabinet.
+- **Plan 2 · NE pooja** — pooja room in NE corner, NE doors removed, back door on east wall between
+  pooja and kitchen, lobby open to kitchen.
+- **Plan 3 · pooja room, east door** — Plan 1 + original pooja room, east door kept, north door removed.
+
+## Movable furniture
+- `beginMovable(name, g, pivotPx, pivotPy)` … `endMovable()` captures meshes/colliders into a group.
+  `applyMove(m)` applies `dx, dz, q` (quarter turns), `dy` (floor change); `blocked(m)` checks overlap.
+- Movables: **Sofa** (cognac leather L with chaise, `lsofa`), **Dining set** (4 chairs, 6′×4′ zone),
+  **Pooja cabinet** (`poojaCab`, Plan 1 only via `m.plan`), **Person (6 ft)**.
+- Arrange mode (drag in orbit view) and carry mode (walk view: Pick up / Rotate / Place, keys E / R).
+  Positions persist in `localStorage` key `kvr-move-v1`; plan in `kvr-plan`; labels in `h3d-labels`.
+
+## Navigation / UI
+- Orbit: OrbitControls + left toolbar (Rotate / Pan / Zoom modes, +/−, Home), view cube with
+  N/E/S/W compass ring (click = face that direction), Persp/Ortho toggle.
+- Walk: WASD/arrows (+Shift run), drag to look; phones get on-screen ▲▼◀▶ + ↺ ↻ + Run.
+  Toolbar in walk: Rotate = look, Pan = drag to move, Zoom = FOV. Collision via AABB colliders,
+  step-up 0.95′, gravity. `spawn(k)` finds a free spot if blocked.
+- Room labels per floor (toggle), floor cutaways (House / Ground / First / Terrace).
+
+## Site
+- Garden on the north strip (former parking): lawn, hedge, flower bed, stepping stones, A-frame
+  swing, seated Buddha statue (primitives), lamps. Two cars parked on the road. Compound wall + gates.
+
+## Assets / credits
+- `models/mannequin.json`: "Mannequiny" by GDQuest and contributors, CC-BY 4.0
+  (https://github.com/gdquest-demos/godot-3d-mannequin). Scaled to 6 ft, idle animation,
+  casual outfit painted in a shader by body region. Keep the credit line in the title card.
+
+## Testing (what was used)
+- Headless Chrome via Playwright with SwiftShader:
+  `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --allow-file-access-from-files`.
+  Copy index.html to a test file with CDN URLs rewritten to a local `node_modules/three` (0.147.0).
+- A debug hook `window.__walk = {P, spawn, walk, keys, movables, camera, colliders, …}` was used
+  in the working copy for scripted walks; it's stripped from the published `index.html`.
+- Swiftshader is slow; animations use wall-clock time (not capped frame dt) so they complete.
+
+## Pending / ideas from the owner
+- Add a 5 ft 3D model of a family member (owner to generate in Meshy as GLB, then scale to 5 ft and
+  place in the kitchen). **Ask about consent before putting a real person's likeness on the public
+  site** — option: only in a private copy.
+- Earlier Vastu suggestions not yet modelled: clockwise staircase option, ground-floor toilet door
+  opening to the passage instead of the master bedroom, under-stair storage.
+- Fridge is LG 60×71×164 cm in dark brown (`fridge()`), against the south wall by the stairs.
