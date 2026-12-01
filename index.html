@@ -267,8 +267,8 @@ function wall(g,px1,py1,px2,py2,opens=[],o={}){
   let cur=a0;const bm=(b0+b1)/2,th=b1-b0;
   for(const p of ops){
     seg(cur,p.s,base,top);const w=p.e-p.s;
-    if(p.t==='w'||p.t==='v'){
-      const sill=base+(p.t==='v'?5:3),lt=base+7;
+    if(p.t==='w'||p.t==='v'||p.t==='tw'){
+      const sill=base+(p.t==='v'?5:p.t==='tw'?1:3),lt=base+7;
       seg(p.s,p.e,base,sill);seg(p.s,p.e,lt,top);
       // frame + glass
       const fr=.12,ft=.25;
@@ -549,7 +549,7 @@ tree(fx(135),fz(150),.8);tree(fx(178),fz(150),.8);tree(fx(222),fz(150),.8);tree(
  VAR='p1';beginMovable('Pooja cabinet',g,433.3,264.8);poojaCab(g,b,400,244,466.6,285.6);CAP.plan='p1';endMovable();VAR=null;
  // exterior walls
  wall(g,765,242,778,928,[{a:295,b:340,t:'w'},{a:535,b:585,t:'w'},{a:610,b:645,t:'v'},{a:725,b:795,t:'w'}],{out:1});
- wall(g,374,800,560,812,[{a:385,b:440,t:'md'},{a:450,b:545,t:'w'}],{out:1});
+ wall(g,374,800,560,812,[{a:388,b:434,t:'tw'},{a:438,b:496,t:'md'},{a:500,b:546,t:'tw'}],{out:1});
  wall(g,560,670,573,928,[],{out:-1});
  wall(g,573,915,765,928,[{a:590,b:645,t:'w'}],{out:1});
  boxP(g,361,908,374,928,b,11,M.wall); // varandah column
@@ -673,7 +673,7 @@ views.addEventListener('click',e=>{const v=e.target.dataset?.v;if(v){setView(v);
 
 // ---------- walk mode ----------
 const P={x:0,z:0,feet:0,vy:0,yaw:0,pitch:0,eye:0},R=.6,EYE=5.3,STEP=.95;
-const spawns={g:[412,948,0,0],f:[590,610,Math.PI/2,LV.f],t:[430,700,0,LV.t]};
+const spawns={g:[467,948,0,0],f:[590,610,Math.PI/2,LV.f],t:[430,700,0,LV.t]};
 const hint=document.getElementById('hint'),pad=document.getElementById('pad'),turn=document.getElementById('turn'),cross=document.getElementById('cross'),where=document.getElementById('where');
 const coarse=matchMedia('(pointer:coarse)').matches;
 function showHint(t){hint.textContent=t;hint.style.opacity=1;clearTimeout(showHint.t);showHint.t=setTimeout(()=>hint.style.opacity=0,5000);}
