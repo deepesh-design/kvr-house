@@ -34,7 +34,9 @@ from the owner's floor-plan PDF (ground, first, terrace). Single-page three.js a
   pooja and kitchen, lobby open to kitchen.
 - **Plan 2B · NE pooja cabinet** (`p4`) — Plan 2 without the pooja room (corner opens to the hall,
   ventilator becomes a window), movable 4′×2.5′×7′ pooja cabinet in the corner instead.
-- **Plan 3 · pooja room, east door** (`p3`) — original pooja room, east door kept, north door removed.
+- **Plan 3 · pooja room, east door** (`p3`) — original pooja room, east door kept, north door removed; pooja room
+  5′ × 4′ (front wall at px 309), door at its north (left in top view) end, wall-hung cabinet on the
+  outside of the front wall, right of the door.
 - Kitchen island (all plans): 4′×2′ cabinet + granite top, px 622–689 × 315–348, centre of the kitchen.
 
 ## Movable furniture
